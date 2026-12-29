@@ -299,6 +299,12 @@ module ForecastIo
         return
       end
 
+      if (m = input.match(/\Arain(?:\s+(?:in\s+)?(.+))?\z/i))
+        location = geo_lookup(response.user, m[1])
+        response.reply location.location_name + ' ' + do_the_past_rain_thing(get_historical_rain(location))
+        return
+      end
+
       if (m = input.match(/\A(.+)\s+in\s+(.+)\z/i))
         date_str, location_str = m[1], m[2]
       else

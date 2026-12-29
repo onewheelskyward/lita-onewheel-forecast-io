@@ -398,6 +398,20 @@ module ForecastIo
       }
     end
 
+    # Rainfall totals for the last full days, ending yesterday, used by !chronicles rain.
+    # A day the archive hasn't filled in yet has a nil precipitation.
+    def get_historical_rain(location, days = 7)
+      uri = "https://archive-api.open-meteo.com/v1/archive" \
+            "?latitude=#{location.latitude}&longitude=#{location.longitude}" \
+            "&start_date=#{(Date.today - days).strftime('%Y-%m-%d')}&end_date=#{Date.today.prev_day.strftime('%Y-%m-%d')}" \
+            "&daily=precipitation_sum&timezone=auto"
+      Lita.logger.debug "Requesting historical data from: #{uri}"
+      daily = JSON.parse(RestClient.get(uri))['daily']
+      daily['time'].zip(daily['precipitation_sum']).map do |date, precipitation|
+        { date: Date.parse(date), precipitation: precipitation }
+      end
+    end
+
     # Time should be in the format specified here (subset of 8601)
     # https://developer.forecast.io/docs/v2#time_call
     def get_forecast_io_results(user, location, time = nil)

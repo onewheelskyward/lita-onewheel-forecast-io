@@ -66,6 +66,19 @@ module ForecastIo
       }
     end
 
+    # Based on a whole day's precipitation in mm.
+    def get_daily_rain_range_colors
+      { 0...1     => :blue,
+        1...2.5   => :purple,
+        2.5...5   => :teal,
+        5...10    => :green,
+        10...15   => :aqua,
+        15...25   => :yellow,
+        25...50   => :orange,
+        50...5000 => :red
+      }
+    end
+
     # Based on the temp in C.
     def get_temp_range_colors
       # Absolute zero?  You never know.

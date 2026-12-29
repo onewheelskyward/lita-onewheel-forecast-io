@@ -1,0 +1,10 @@
+{
+  "latitude": 45.5,
+  "longitude": -122.7,
+  "timezone": "America/Los_Angeles",
+  "daily_units": {"time": "iso8601", "precipitation_sum": "mm"},
+  "daily": {
+    "time": ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28"],
+    "precipitation_sum": [1.0, 3.4, 22.5, 3.0, 15.0, 0.7, 5.1]
+  }
+}

@@ -543,6 +543,22 @@ module ForecastIo
       "7day #{precip_type}s |#{str}| max #{(max * 100).round}%, #{get_accumulation accums.sum} accumulation: #{daily_accums.join(', ')}"
     end
 
+    # Bars are scaled to the wettest day.  Days with no data yet show as '?'.
+    def do_the_past_rain_thing(days)
+      amounts = days.map { |day| day[:precipitation] }
+      known = amounts.compact
+      return 'has no rain history available right now.' if known.empty?
+
+      str = amounts.map { |mm| mm.nil? ? '?' : get_dot_str(ansi_chars, [mm], 0, known.max, nil) }.join
+      str = get_colored_string(amounts, nil, str, get_daily_rain_range_colors) if config.colors
+
+      daily_accums = days.map do |day|
+        "#{day[:date].strftime('%a')} #{day[:precipitation].nil? ? '?' : get_accumulation(day[:precipitation])}"
+      end
+
+      "past #{days.length}day rain |#{str}| #{get_accumulation known.sum} accumulation: #{daily_accums.join(', ')}"
+    end
+
     # precipAccumulation is the day's total in cm, but it measures depth when it snows.
     # Fall back to the average mm/hr rate (liquid equivalent) for anything but rain.
     def get_daily_accumulation_mm(day)

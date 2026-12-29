@@ -90,7 +90,8 @@ module Lita
             help: { '!today' => 'Give me today\'s forecast as it relates to yesterday.'})
       route(/^chronicles\s*$/i, :handle_irc_chronicles, command: true)
       route(/^chronicles\s+(.+)$/i, :handle_irc_chronicles, command: true,
-            help: { '!chronicles <date> [in <location>]' => 'High, low, and rainfall total for a given date, e.g. "!chronicles june 1st in Salem, OR".'})
+            help: { '!chronicles <date> [in <location>]' => 'High, low, and rainfall total for a given date, e.g. "!chronicles june 1st in Salem, OR".',
+                    '!chronicles rain [in <location>]' => 'Daily rain accumulation for the past 7 days.'})
       # route(/^Good morning./, :handle_irc_windows)  # Easter egg alert.  Thank you, zrobo and donpdonp.
       # Disabled for winter.
       route(/^linux$/i, :handle_irc_windows, command: true)

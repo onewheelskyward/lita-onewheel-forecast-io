@@ -600,6 +600,50 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
     expect(replies.last).to eq('On 2024-06-01, Paris, France saw a high of 69.8°F, a low of 50.0°F, and 5mm of rain.')
   end
 
+  context '!chronicles rain' do
+    around { |example| Timecop.freeze(Time.utc(2026, 12, 29, 20, 0, 0)) { example.run } }
+
+    def mock_past_rain(amounts = nil)
+      body = JSON.parse(File.read('spec/fixtures/past_rain.json'))
+      body['daily']['precipitation_sum'] = amounts if amounts
+      stub_request(:get, 'https://archive-api.open-meteo.com/v1/archive')
+        .with(query: hash_including('start_date' => '2026-12-22', 'end_date' => '2026-12-28', 'daily' => 'precipitation_sum'))
+        .to_return(status: 200, body: body.to_json)
+    end
+
+    it 'lists the past seven full days' do
+      mock_past_rain
+      send_command 'chronicles rain'
+      expect(replies.last).to eq("Portland, Oregon, USA past 7day rain |\u000306▁\u000310▃\u000308█\u000310▃\u000308▇\u000302▁\u000303▃\u0003| 51mm accumulation: Tue 1mm, Wed 3mm, Thu 23mm, Fri 3mm, Sat 15mm, Sun 1mm, Mon 5mm")
+    end
+
+    it 'takes a location, with or without "in"' do
+      mock_past_rain
+      send_command 'chronicles rain in Paris'
+      expect(replies.last).to start_with('Paris, France past 7day rain |')
+      send_command 'chronicles rain Paris'
+      expect(replies.last).to start_with('Paris, France past 7day rain |')
+    end
+
+    it 'handles a dry week' do
+      mock_past_rain([0.0] * 7)
+      send_command 'chronicles rain'
+      expect(replies.last).to include("|\u000302_______\u0003| 0mm accumulation: Tue 0mm")
+    end
+
+    it 'marks days the archive has not filled in' do
+      mock_past_rain([1.0, 3.4, 22.5, 3.0, 15.0, 0.7, nil])
+      send_command 'chronicles rain'
+      expect(replies.last).to end_with("?\u0003| 46mm accumulation: Tue 1mm, Wed 3mm, Thu 23mm, Fri 3mm, Sat 15mm, Sun 1mm, Mon ?")
+    end
+
+    it 'says so when there is no data at all' do
+      mock_past_rain([nil] * 7)
+      send_command 'chronicles rain'
+      expect(replies.last).to eq('Portland, Oregon, USA has no rain history available right now.')
+    end
+  end
+
   it '!chronicles with no date given' do
     send_command 'chronicles'
     expect(replies.last).to eq('Give me a date! e.g. "!chronicles yesterday" or "!chronicles june 1st in Salem, OR".')
