@@ -355,7 +355,7 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
 
   it '!dailyrain' do
     send_command 'dailyrain'
-    expect(replies.last).to eq("Portland, Oregon, USA 48 hr snows |\u000302_______________________❄❄❄❄▁▁▁▁▁▁▁▁▁▁▁▁▁❄❄❄❄❄❄❄❄_\u0003| max 4%, 0mm accumulation")
+    expect(replies.last).to eq("Portland, Oregon, USA 48 hr snows |\u000302_______________________❄❄❄❄▁▁▁▁▁▁▁▁▁▁▁▁▁❄❄❄❄❄❄❄❄\u0003| max 4%, 0mm accumulation")
   end
 
   it '!7dayrain' do
@@ -475,7 +475,7 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
     expect(replies[4]).to include('Portland, Oregon, USA 48h wind direction 9.0 mph')
     expect(replies[5]).to eq("Portland, Oregon, USA 48hr sun forecast |\u000308████████████████████\u000307▇▇▅\u000309▅▅▃\u000303▁_▁\u000309▃▃▃\u000303▁▁▁▁▃\u000309▃▅\u000307▇▇▇▇\u000308▇▇▇▇▇▇\u0003| max 100%")
     expect(replies[6]).to eq('Portland, Oregon, USA 24h cloud cover |___________▁▁▁▁▁▁▁▁▃▅▅▅| range 0% - 49.0%')
-    expect(replies[7]).to eq("Portland, Oregon, USA 48 hr snows |\u000302_______________________❄❄❄❄▁▁▁▁▁▁▁▁▁▁▁▁▁❄❄❄❄❄❄❄❄_\u0003| max 4%, 0mm accumulation")
+    expect(replies[7]).to eq("Portland, Oregon, USA 48 hr snows |\u000302_______________________❄❄❄❄▁▁▁▁▁▁▁▁▁▁▁▁▁❄❄❄❄❄❄❄❄\u0003| max 4%, 0mm accumulation")
     expect(replies.last).to eq("Portland, Oregon, USA 67%|\u000307▇\u000308▇▇▇\u000311▅▅▅▅▅▅▅▅▅▅\u000308▇▇▇▇▇▇▇\u000307▇▇▇▇▇▇▇▇▇▇▇▇\u000304████████████████\u0003|80% range: 41%-85%")
   end
 
@@ -561,7 +561,7 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
   it 'will not say a 28.000000000000004% chance of rain' do
     mock_up '28000000000004percent'
     send_command 'dailyrain'
-    expect(replies.last).to eq("Portland, Oregon, USA 48 hr rains |\u000302▁_▁\u000306▃▃▃\u000310▅\u000302▁_▁▁\u000306▃\u000302▁\u000310▃\u000306▃\u000310▅\u000306▃\u000302▁▁▁▁▁▁__________________________\u0003| max 28%, 0mm accumulation")
+    expect(replies.last).to eq("Portland, Oregon, USA 48 hr rains |\u000302▁_▁\u000306▃▃▃\u000310▅\u000302▁_▁▁\u000306▃\u000302▁\u000310▃\u000306▃\u000310▅\u000306▃\u000302▁▁▁▁▁▁_________________________\u0003| max 28%, 0mm accumulation")
   end
 
   # it 'will return windows for good morning' do
@@ -762,7 +762,7 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
     expect(replies[0]).to include("|02_❄06▃10▅03▅09▅11▇08▇07█04█13█02__________________________________________________|")
     expect(replies[1]).to include("Portland, Oregon, USA 1hr snow intensity")
     expect(replies[1]).to include("|02_13▁10▁03▁09▁11▁08▁07▁04▁13▁02___________________________________________________|")
-    expect(replies[2]).to include("Portland, Oregon, USA 48 hr snows |02_______________________❄❄❄❄▁▁▁▁▁▁▁▁▁▁▁▁▁❄❄❄❄❄❄❄❄_| max 4%, 0mm accumulation")
+    expect(replies[2]).to include("Portland, Oregon, USA 48 hr snows |02_______________________❄❄❄❄▁▁▁▁▁▁▁▁▁▁▁▁▁❄❄❄❄❄❄❄❄| max 4%, 0mm accumulation")
   end
 
   it '!nextrains' do
@@ -778,6 +778,28 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
     mock_up 'raininbound'
     send_command 'dayrain'
     expect(replies.last).to eq 'Portland, Oregon, USA 24 hr rains |02▁▁▁_▁▁03▅04███07█11▇03▅▅▅10▅▃▃▃06▃10▅▅03▅▅| max 89%, 10mm accumulation'
+  end
+
+  it '!dayrain covers 24 hours when the API returns 48' do
+    forecast = JSON.parse(File.read('spec/fixtures/raininbound.json', encoding: 'UTF-8'))
+    hours = forecast['hourly']['data'].first(48)
+    hours.each_with_index { |hour, i| hour['precipIntensity'] = i < 24 ? 1 : 100 }
+    forecast['hourly']['data'] = hours
+    stub_request(:get, /api.forecast.io\/forecast\//).to_return(status: 200, body: forecast.to_json)
+
+    send_command 'dayrain'
+    expect(replies.last).to end_with('24mm accumulation')
+  end
+
+  it '!7dayrain uses the daily total for rain and the liquid rate for snow' do
+    forecast = JSON.parse(File.read('spec/fixtures/blindmelon.json', encoding: 'UTF-8'))
+    days = forecast['daily']['data']
+    days[0].merge!('precipType' => 'rain', 'precipIntensity' => 0.1, 'precipAccumulation' => 2.0)
+    days[1].merge!('precipType' => 'snow', 'precipIntensity' => 0.25, 'precipAccumulation' => 6.0)
+    stub_request(:get, /api.forecast.io\/forecast\//).to_return(status: 200, body: forecast.to_json)
+
+    send_command '7dayrain'
+    expect(replies.last).to include('accumulation: Mon 20mm, Tue 6mm, Wed 0mm, Thu 12mm')
   end
 
   it '!nextrains in minutes' do

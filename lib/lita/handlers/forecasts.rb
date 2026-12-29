@@ -534,9 +534,8 @@ module ForecastIo
 
       max = data.map { |day| day['precipProbability'].to_f }.max
 
-      # precipIntensity is the day's average in mm/hr.
       timezone = TZInfo::Timezone.get(forecast['timezone'])
-      accums = data.map { |day| day['precipIntensity'].to_f * 24 }
+      accums = data.map { |day| get_daily_accumulation_mm(day) }
       daily_accums = data.zip(accums).map do |day, accum|
         "#{timezone.utc_to_local(Time.at(day['time']).utc).strftime('%a')} #{get_accumulation accum}"
       end
@@ -544,9 +543,18 @@ module ForecastIo
       "7day #{precip_type}s |#{str}| max #{(max * 100).round}%, #{get_accumulation accums.sum} accumulation: #{daily_accums.join(', ')}"
     end
 
+    # precipAccumulation is the day's total in cm, but it measures depth when it snows.
+    # Fall back to the average mm/hr rate (liquid equivalent) for anything but rain.
+    def get_daily_accumulation_mm(day)
+      if day['precipType'] == 'rain' && day['precipAccumulation']
+        day['precipAccumulation'].to_f * 10
+      else
+        day['precipIntensity'].to_f * 24
+      end
+    end
+
     def do_the_daily_rain_thing(forecast, hours = 48)
       precip_type = 'rain'
-      rains = []
 
       if forecast.respond_to?(:weather)
         data = forecast.weather.forecast_hourly.hours.map do |h|
@@ -559,22 +567,9 @@ module ForecastIo
       else
         data = forecast['hourly']['data']
       end
-      data.each_with_index do |day, i|
-        if day['precipType'] == 'snow'
-          precip_type = 'snow'
-        end
-        rains.push day['precipProbability']
-        # Lita.logger.debug("break if #{i} > #{hours}")
-        break if i >= hours
-      end
-
-      # gotta send rains / not 48 h of data
-      if hours < 48
-        num = 48 - hours
-        (0..num).each do
-          data.pop
-        end
-      end
+      # The number of hours returned varies by API, so take only what was asked for.
+      data = data.first(hours)
+      precip_type = 'snow' if data.any? { |hour| hour['precipType'] == 'snow' }
 
       str = get_dot_str(ansi_chars, data, 0, 1, 'precipProbability')
 
