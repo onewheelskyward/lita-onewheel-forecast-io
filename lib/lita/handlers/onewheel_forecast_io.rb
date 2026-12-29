@@ -159,7 +159,7 @@ module Lita
             help: { '!dailysnow [location]' => 'Alias for !dailyrain.'})
       route(/^7dayrain\s*$/i, :handle_irc_seven_day_rain, command: true)
       route(/^7dayrain\s+(.+)/i, :handle_irc_seven_day_rain, command: true,
-            help: { '!7dayrain [location]' => '7 day rain chance report for [location].'})
+            help: { '!7dayrain [location]' => '7 day rain chance and daily accumulation report for [location].'})
       route(/^weeklyrain\s*$/i, :handle_irc_seven_day_rain, command: true)
       route(/^weeklyrain\s+(.+)/i, :handle_irc_seven_day_rain, command: true,
             help: { '!weeklyrain [location]' => 'Alias for !7dayrain.'})

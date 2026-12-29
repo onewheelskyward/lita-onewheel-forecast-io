@@ -517,14 +517,13 @@ module ForecastIo
 
     def do_the_seven_day_rain_thing(forecast)
       precip_type = 'rain'
-      rains = []
 
-      data = forecast['daily']['data']
+      # The API returns today plus seven days, so trim it to a real week.
+      data = forecast['daily']['data'].first(7)
       data.each do |day|
         if day['precipType'] == 'snow'
           precip_type = 'snow'
         end
-        rains.push day['precipProbability']
       end
 
       str = get_dot_str(ansi_chars, data, 0, 1, 'precipProbability')
@@ -533,10 +532,16 @@ module ForecastIo
         str = get_colored_string(data, 'precipProbability', str, get_rain_range_colors)
       end
 
-      max = get_max_by_data_key(forecast, 'daily', 'precipProbability')
-      accum = get_sum_by_data_key(forecast, 'daily', 'precipIntensity')
+      max = data.map { |day| day['precipProbability'].to_f }.max
 
-      "7day #{precip_type}s |#{str}| max #{max * 100}%, #{get_accumulation accum * 24} accumulation."
+      # precipIntensity is the day's average in mm/hr.
+      timezone = TZInfo::Timezone.get(forecast['timezone'])
+      accums = data.map { |day| day['precipIntensity'].to_f * 24 }
+      daily_accums = data.zip(accums).map do |day, accum|
+        "#{timezone.utc_to_local(Time.at(day['time']).utc).strftime('%a')} #{get_accumulation accum}"
+      end
+
+      "7day #{precip_type}s |#{str}| max #{(max * 100).round}%, #{get_accumulation accums.sum} accumulation: #{daily_accums.join(', ')}"
     end
 
     def do_the_daily_rain_thing(forecast, hours = 48)

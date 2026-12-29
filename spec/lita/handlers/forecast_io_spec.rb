@@ -360,7 +360,14 @@ describe Lita::Handlers::OnewheelForecastIo, lita_handler: true do
 
   it '!7dayrain' do
     send_command '7dayrain'
-    expect(replies.last).to eq("Portland, Oregon, USA 7day snows |\u000302_▁▁\u000306▃\u000313█\u000303▅▅\u000310▃\u0003| max 100%, 1mm accumulation.")
+    expect(replies.last).to eq("Portland, Oregon, USA 7day snows |\u000302_▁▁\u000306▃\u000313█\u000303▅▅\u0003| max 100%, 1mm accumulation: Sun 0mm, Mon 0mm, Tue 0mm, Wed 0mm, Thu 0mm, Fri 0mm, Sat 0mm")
+  end
+
+  it '!7dayrain lists daily accumulation for seven days' do
+    mock_up 'blindmelon'
+    send_command '7dayrain'
+    # The fixture has an eighth day (11mm) which must not be listed or totalled.
+    expect(replies.last).to end_with('| max 96%, 35mm accumulation: Mon 13mm, Tue 1mm, Wed 0mm, Thu 12mm, Fri 8mm, Sat 0mm, Sun 1mm')
   end
 
   it '!ansiozone' do
